@@ -1,11 +1,10 @@
 
-name: Build CHIC Clothing APK
+name: CHIC Clothing APK Build
 
 on:
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 jobs:
@@ -14,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -23,17 +22,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - - name: Setup Flutter
-  uses: subosito/flutter-action@v2
-  with:
-    flutter-version: '3.29.3'
-    cache: true
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          cache: true
 
       - name: Install dependencies
         working-directory: wardrobe_app
         run: flutter pub get
 
-      - name: Build Release APK
+      - name: Build APK
         working-directory: wardrobe_app
         run: flutter build apk --release
 
