@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    working-directory: wardrobe_app
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -65,11 +69,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Chic-apk
-          path: ${{ steps.apk.outputs.file }}
+          path: wardrobe_app/${{ steps.apk.outputs.file }}
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ steps.apk.outputs.file }}
+          files: wardrobe_app/${{ steps.apk.outputs.file }}
           generate_release_notes: true
