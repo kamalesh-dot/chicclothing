@@ -17,6 +17,15 @@ bool occasionAllows(Occasion o, Item i) {
   if (o.blocked.contains(c)) return false;
   final slot = i.slot;
   if (slot == 'accessory') return true;
+  if (o.solidOnly && i.pattern != 'Solid') return false;
+  if (o.neutralOnly) {
+    final neutral = colorByName(i.colorName).neutral;
+    if (slot == 'top') {
+      if (!neutral && !mutedTopColors.contains(i.colorName)) return false;
+    } else if (!neutral) {
+      return false;
+    }
+  }
   if (slot == 'top' && o.onlyTops != null && !o.onlyTops!.contains(c)) return false;
   if (slot == 'bottom' && o.onlyBottoms != null && !o.onlyBottoms!.contains(c)) return false;
   if (slot == 'shoes' && o.onlyShoes != null && !o.onlyShoes!.contains(c)) return false;
@@ -157,6 +166,17 @@ double scoreOutfit(ScoreContext ctx, Item top, Item bottom, Item shoes, Item? la
   return total.clamp(0.0, 100.0);
 }
 
+/// Traditional pieces only go with matching partners.
+bool pairAllowed(Item top, Item bottom) {
+  if (bottom.category == 'Pyjama / Churidar' && top.category != 'Kurta') return false;
+  if (top.category == 'Kurta') {
+    const ok = {'Pyjama / Churidar', 'Veshti', 'Jeans', 'Chinos', 'Formal trousers', 'Casual trousers', 'Linen pants'};
+    if (!ok.contains(bottom.category)) return false;
+  }
+  if (bottom.category == 'Veshti' && const {'Sweater', 'Hoodie', 'Sweatshirt'}.contains(top.category)) return false;
+  return true;
+}
+
 double _pairScore(ScoreContext ctx, Item top, Item bottom) {
   final f = formalityScore(ctx.occasion, [top, bottom]);
   final c = colorPair(top.colorName, bottom.colorName);
@@ -174,6 +194,8 @@ class OutfitSuggestion {
     this.layer,
     this.belt,
     this.watch,
+    this.bracelet,
+    this.extra,
     required this.score,
     required this.reasons,
     required this.style,
@@ -185,6 +207,10 @@ class OutfitSuggestion {
   final Item? layer;
   final Item? belt;
   final Item? watch;
+  final Item? bracelet;
+
+  /// Sunglasses or a cap for rich casual looks.
+  final Item? extra;
   final double score;
   final List<String> reasons;
   final String style;
@@ -197,6 +223,8 @@ class OutfitSuggestion {
         shoes,
         if (belt != null) belt!,
         if (watch != null) watch!,
+        if (bracelet != null) bracelet!,
+        if (extra != null) extra!,
       ];
 
   List<String> get itemIds => items.map((e) => e.id).toList();
@@ -205,7 +233,7 @@ class OutfitSuggestion {
 }
 
 Item? _pickBelt(List<Item> all, Item bottom, Item shoes, Occasion o) {
-  if (o.id == 'gym' || o.id == 'festive') return null;
+  if (o.id == 'gym' || o.id == 'festive' || o.id == 'ethnic' || o.accessoryLevel < 1) return null;
   const beltBottoms = {'Jeans', 'Chinos', 'Formal trousers', 'Cargo pants'};
   if (!beltBottoms.contains(bottom.category)) return null;
   final belts = all.where((i) => i.category == 'Belt').toList();
@@ -237,6 +265,27 @@ Item? _pickWatch(List<Item> all, Occasion o) {
     return daysSince(b.lastWorn).compareTo(daysSince(a.lastWorn));
   });
   return watches.first;
+}
+
+Item? _pickBracelet(List<Item> all, Occasion o) {
+  final list = all.where((i) => i.category == 'Bracelet').toList();
+  if (list.isEmpty) return null;
+  list.sort((a, b) {
+    final da = (a.formality - o.idealF).abs();
+    final db = (b.formality - o.idealF).abs();
+    if (da != db) return da.compareTo(db);
+    return daysSince(b.lastWorn).compareTo(daysSince(a.lastWorn));
+  });
+  return list.first;
+}
+
+Item? _pickExtra(List<Item> all, String? season) {
+  final sun = all.where((i) => i.category == 'Sunglasses').toList();
+  final caps = all.where((i) => i.category == 'Cap').toList();
+  if (season == 'cold') return null;
+  if (sun.isNotEmpty) return sun.first;
+  if (caps.isNotEmpty) return caps.first;
+  return null;
 }
 
 String _styleLabel(List<Item> pieces, String? requested) {
@@ -302,6 +351,8 @@ List<String> _reasons(ScoreContext ctx, Item top, Item bottom, Item shoes, Item?
     r.add('${fresh.title} is waiting to be worn');
   }
   if (belt != null) r.add('Belt matches the shoes');
+  if (o.bracelet) r.add('A simple bracelet finishes the traditional look');
+  if (o.neutralOnly) r.add('Neutral palette keeps it minimal');
   return r.take(4).toList();
 }
 
@@ -324,6 +375,8 @@ OutfitSuggestion buildSuggestion({
   }
   final belt = _pickBelt(all, bottom, shoes, occasion);
   final watch = _pickWatch(all, occasion);
+  final bracelet = (occasion.bracelet || occasion.accessoryLevel >= 2) ? _pickBracelet(all, occasion) : null;
+  final extra = occasion.accessoryLevel >= 2 ? _pickExtra(all, season) : null;
   final pieces = <Item>[top, bottom, shoes];
   if (layer != null) pieces.add(layer);
   return OutfitSuggestion(
@@ -333,6 +386,8 @@ OutfitSuggestion buildSuggestion({
     layer: layer,
     belt: belt,
     watch: watch,
+    bracelet: bracelet,
+    extra: extra,
     score: score,
     reasons: _reasons(ctx, top, bottom, shoes, layer, belt),
     style: _styleLabel(pieces, style),
@@ -408,6 +463,7 @@ List<OutfitSuggestion> generateOutfits({
   final pairs = <_Pair>[];
   for (final t in tops) {
     for (final b in bottoms) {
+      if (!pairAllowed(t, b)) continue;
       pairs.add(_Pair(t, b, _pairScore(ctx, t, b)));
     }
   }
@@ -496,6 +552,7 @@ int countGoodOutfits(List<Item> all, Occasion occasion, {double threshold = good
   var n = 0;
   for (final t in tops) {
     for (final b in bottoms) {
+      if (!pairAllowed(t, b)) continue;
       for (final s in shoes) {
         if (scoreOutfit(ctx, t, b, s, null) >= threshold) n++;
       }

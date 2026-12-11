@@ -3,7 +3,7 @@ import '../models.dart';
 import 'outfit_engine.dart';
 
 /// Occasions used to measure how many outfits a new piece would unlock.
-const unlockOccasionIds = ['college', 'office', 'casual', 'party', 'date', 'festive'];
+const unlockOccasionIds = ['college', 'office', 'casual', 'party', 'date', 'minimal', 'ethnic'];
 
 int slotWeight(int priority) => priority == 1 ? 3 : (priority == 2 ? 2 : 1);
 

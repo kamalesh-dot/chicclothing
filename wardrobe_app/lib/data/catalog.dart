@@ -2,7 +2,7 @@
 // colours, occasions and the capsule-wardrobe blueprint (menswear).
 
 class Cat {
-  const Cat(this.name, this.slot, this.emoji, this.formality, this.warmth, this.seasons, this.styles);
+  const Cat(this.name, this.slot, this.emoji, this.formality, this.warmth, this.seasons, this.styles, {this.group = ''});
   final String name;
 
   /// top | layer | bottom | shoes | accessory
@@ -16,6 +16,11 @@ class Cat {
   final int warmth;
   final List<String> seasons;
   final List<String> styles;
+
+  /// Optional display group (e.g. 'Traditional wear'). Empty = use the slot name.
+  final String group;
+
+  String get groupLabel => group.isNotEmpty ? group : (slotLabels[slot] ?? slot);
 }
 
 const allSeasons = ['hot', 'mild', 'cold'];
@@ -51,6 +56,9 @@ const slotSingular = {
   'accessory': 'Accessory',
 };
 
+/// Order of groups in the category picker.
+const groupOrder = ['Tops', 'Layers', 'Bottoms', 'Traditional wear', 'Shoes', 'Accessories'];
+
 const formalityLabels = {
   1: 'Very casual',
   2: 'Casual',
@@ -62,10 +70,15 @@ const formalityLabels = {
 const catalogCats = <Cat>[
   // Tops
   Cat('T-shirt', 'top', '👕', 2, 0, ['hot', 'mild'], ['Casual', 'Streetwear', 'Minimal']),
+  Cat('Essential T-shirt', 'top', '👕', 2, 0, ['hot', 'mild'], ['Casual', 'Minimal', 'Streetwear']),
+  Cat('Oversized T-shirt', 'top', '👕', 1, 0, ['hot', 'mild'], ['Casual', 'Streetwear']),
+  Cat('Full-sleeve T-shirt', 'top', '👕', 2, 1, ['mild', 'cold'], ['Casual', 'Minimal', 'Streetwear']),
+  Cat('Sweatshirt', 'top', '🧥', 2, 2, ['mild', 'cold'], ['Casual', 'Streetwear', 'Minimal']),
+  Cat('Shirt', 'top', '👔', 3, 0, ['hot', 'mild'], ['Casual', 'Smart casual', 'Minimal']),
   Cat('Polo', 'top', '👕', 3, 0, ['hot', 'mild'], ['Casual', 'Smart casual', 'Classic', 'Minimal']),
   Cat('Casual shirt', 'top', '👔', 3, 0, ['hot', 'mild'], ['Casual', 'Smart casual']),
   Cat('Formal shirt', 'top', '👔', 4, 0, ['hot', 'mild', 'cold'], ['Classic', 'Smart casual']),
-  Cat('Kurta', 'top', '👘', 3, 0, ['hot', 'mild', 'cold'], ['Ethnic']),
+  Cat('Kurta', 'top', '👘', 3, 0, ['hot', 'mild', 'cold'], ['Ethnic'], group: 'Traditional wear'),
   Cat('Sweater', 'top', '🧶', 3, 2, ['mild', 'cold'], ['Classic', 'Smart casual', 'Minimal', 'Casual']),
   Cat('Hoodie', 'top', '🧥', 1, 2, ['mild', 'cold'], ['Casual', 'Streetwear', 'Sporty']),
   Cat('Sports tee', 'top', '🎽', 1, 0, ['hot', 'mild', 'cold'], ['Sporty']),
@@ -75,7 +88,7 @@ const catalogCats = <Cat>[
   Cat('Denim jacket', 'layer', '🧥', 2, 1, ['mild', 'cold'], ['Casual', 'Streetwear']),
   Cat('Bomber jacket', 'layer', '🧥', 2, 1, ['mild', 'cold'], ['Casual', 'Streetwear', 'Smart casual']),
   Cat('Overshirt', 'layer', '🧥', 2, 1, ['mild', 'cold'], ['Casual', 'Smart casual', 'Minimal']),
-  Cat('Nehru jacket', 'layer', '🧥', 4, 1, ['hot', 'mild', 'cold'], ['Ethnic']),
+  Cat('Nehru jacket', 'layer', '🧥', 4, 1, ['hot', 'mild', 'cold'], ['Ethnic'], group: 'Traditional wear'),
   // Bottoms
   Cat('Jeans', 'bottom', '👖', 2, 0, ['hot', 'mild', 'cold'], ['Casual', 'Smart casual', 'Streetwear']),
   Cat('Chinos', 'bottom', '👖', 3, 0, ['hot', 'mild', 'cold'], ['Smart casual', 'Classic', 'Casual', 'Minimal']),
@@ -83,7 +96,10 @@ const catalogCats = <Cat>[
   Cat('Shorts', 'bottom', '🩳', 1, 0, ['hot', 'mild'], ['Casual', 'Sporty', 'Streetwear']),
   Cat('Joggers', 'bottom', '👖', 1, 0, ['hot', 'mild', 'cold'], ['Sporty', 'Streetwear', 'Casual']),
   Cat('Cargo pants', 'bottom', '👖', 2, 0, ['hot', 'mild', 'cold'], ['Streetwear', 'Casual']),
-  Cat('Pyjama / Churidar', 'bottom', '👖', 3, 0, ['hot', 'mild', 'cold'], ['Ethnic']),
+  Cat('Pyjama / Churidar', 'bottom', '👖', 3, 0, ['hot', 'mild', 'cold'], ['Ethnic'], group: 'Traditional wear'),
+  Cat('Casual trousers', 'bottom', '👖', 3, 0, ['hot', 'mild', 'cold'], ['Casual', 'Smart casual', 'Minimal']),
+  Cat('Linen pants', 'bottom', '👖', 3, 0, ['hot', 'mild'], ['Casual', 'Smart casual', 'Minimal']),
+  Cat('Veshti', 'bottom', '🪔', 3, 0, ['hot', 'mild', 'cold'], ['Ethnic'], group: 'Traditional wear'),
   // Shoes
   Cat('Sneakers', 'shoes', '👟', 2, 0, ['hot', 'mild', 'cold'], ['Casual', 'Streetwear', 'Minimal', 'Smart casual']),
   Cat('Formal shoes', 'shoes', '👞', 5, 0, ['hot', 'mild', 'cold'], ['Classic']),
@@ -91,10 +107,11 @@ const catalogCats = <Cat>[
   Cat('Sandals / Slides', 'shoes', '🩴', 1, 0, ['hot', 'mild'], ['Casual']),
   Cat('Sports shoes', 'shoes', '👟', 1, 0, ['hot', 'mild', 'cold'], ['Sporty']),
   Cat('Boots', 'shoes', '🥾', 3, 0, ['mild', 'cold'], ['Streetwear', 'Casual', 'Smart casual']),
-  Cat('Mojari / Kolhapuri', 'shoes', '🥿', 3, 0, ['hot', 'mild', 'cold'], ['Ethnic']),
+  Cat('Mojari / Kolhapuri', 'shoes', '🥿', 3, 0, ['hot', 'mild', 'cold'], ['Ethnic'], group: 'Traditional wear'),
   // Accessories
   Cat('Belt', 'accessory', '🪢', 3, 0, ['hot', 'mild', 'cold'], <String>[]),
   Cat('Watch', 'accessory', '⌚', 3, 0, ['hot', 'mild', 'cold'], <String>[]),
+  Cat('Bracelet', 'accessory', '📿', 2, 0, ['hot', 'mild', 'cold'], <String>[]),
   Cat('Cap', 'accessory', '🧢', 1, 0, ['hot', 'mild', 'cold'], <String>[]),
   Cat('Sunglasses', 'accessory', '🕶️', 2, 0, ['hot', 'mild', 'cold'], <String>[]),
   Cat('Bag', 'accessory', '🎒', 2, 0, ['hot', 'mild', 'cold'], <String>[]),
@@ -103,6 +120,8 @@ const catalogCats = <Cat>[
 Cat catByName(String name) => catalogCats.firstWhere((c) => c.name == name, orElse: () => catalogCats.first);
 
 List<Cat> catsForSlot(String slot) => catalogCats.where((c) => c.slot == slot).toList();
+
+List<Cat> catsForGroup(String group) => catalogCats.where((c) => c.groupLabel == group).toList();
 
 // ---------------------------------------------------------------- colours --
 
@@ -162,6 +181,11 @@ class Occasion {
     this.styles = const <String>[],
     this.wantsLayer = false,
     this.custom = false,
+    this.neutralOnly = false,
+    this.solidOnly = false,
+    this.accessoryLevel = 1,
+    this.bracelet = false,
+    this.hidden = false,
   });
 
   final String id;
@@ -182,9 +206,25 @@ class Occasion {
   final List<String> styles;
   final bool wantsLayer;
   final bool custom;
+
+  /// Minimal look: neutral bottoms / shoes / layers, a neutral or muted top.
+  final bool neutralOnly;
+  final bool solidOnly;
+
+  /// 0 = watch only, 1 = belt + watch, 2 = belt + watch + bracelet + extra
+  final int accessoryLevel;
+
+  /// Always suggest a bracelet (ethnic looks).
+  final bool bracelet;
+
+  /// Used internally (planners); not shown in "More occasions".
+  final bool hidden;
 }
 
-const _ethnic = <String>{'Kurta', 'Pyjama / Churidar', 'Nehru jacket', 'Mojari / Kolhapuri'};
+const mutedTopColors = <String>{'Light blue', 'Teal', 'Maroon'};
+const tees = <String>{'T-shirt', 'Essential T-shirt', 'Oversized T-shirt', 'Full-sleeve T-shirt', 'Sweatshirt'};
+
+const _ethnic = <String>{'Kurta', 'Pyjama / Churidar', 'Nehru jacket', 'Mojari / Kolhapuri', 'Veshti'};
 const _sporty = <String>{'Sports tee', 'Sports shoes'};
 
 final List<Occasion> builtInOccasions = [
@@ -195,7 +235,7 @@ final List<Occasion> builtInOccasions = [
     minF: 1,
     maxF: 3,
     idealF: 2,
-    blocked: {'Blazer', 'Formal shoes', 'Formal trousers', 'Nehru jacket', 'Pyjama / Churidar', 'Mojari / Kolhapuri', ..._sporty},
+    blocked: {'Blazer', 'Formal shoes', 'Formal trousers', 'Nehru jacket', 'Pyjama / Churidar', 'Mojari / Kolhapuri', 'Veshti', ..._sporty},
     blurb: 'Comfortable, easy and presentable',
     styles: ['Casual', 'Smart casual', 'Streetwear'],
   ),
@@ -207,7 +247,7 @@ final List<Occasion> builtInOccasions = [
     maxF: 5,
     idealF: 4,
     blocked: {
-      'T-shirt', 'Hoodie', 'Shorts', 'Joggers', 'Cargo pants', 'Sandals / Slides', 'Jacket', 'Denim jacket', 'Bomber jacket', //
+      ...tees, 'Hoodie', 'Shorts', 'Joggers', 'Cargo pants', 'Sandals / Slides', 'Jacket', 'Denim jacket', 'Bomber jacket', //
       ..._sporty, ..._ethnic,
     },
     blurb: 'Sharp and professional',
@@ -220,8 +260,9 @@ final List<Occasion> builtInOccasions = [
     minF: 1,
     maxF: 3,
     idealF: 2,
-    blocked: {'Nehru jacket', 'Pyjama / Churidar', 'Mojari / Kolhapuri', ..._sporty},
-    blurb: 'Relaxed with a bit of effort',
+    blocked: {'Nehru jacket', 'Pyjama / Churidar', 'Mojari / Kolhapuri', 'Veshti', ..._sporty},
+    blurb: 'Friends, shopping or a weekend out. Casual and smart-casual with accessories',
+    accessoryLevel: 2,
     styles: ['Casual', 'Streetwear', 'Minimal'],
   ),
   Occasion(
@@ -254,11 +295,13 @@ final List<Occasion> builtInOccasions = [
     maxF: 5,
     idealF: 4,
     onlyTops: {'Kurta'},
-    onlyBottoms: {'Pyjama / Churidar', 'Jeans', 'Chinos', 'Formal trousers'},
+    onlyBottoms: {'Pyjama / Churidar', 'Veshti', 'Jeans', 'Chinos', 'Formal trousers', 'Casual trousers'},
     onlyShoes: {'Mojari / Kolhapuri', 'Loafers', 'Formal shoes', 'Sandals / Slides', 'Sneakers'},
     onlyLayers: {'Nehru jacket'},
     blurb: 'Kurta-based looks for functions and festivals',
     styles: ['Ethnic'],
+    bracelet: true,
+    hidden: true,
   ),
   Occasion(
     id: 'interview',
@@ -280,7 +323,100 @@ final List<Occasion> builtInOccasions = [
     maxF: 3,
     idealF: 2,
     blocked: {'Blazer', 'Formal shoes', 'Formal trousers', ..._ethnic},
+    hidden: true,
     blurb: 'Comfort first, still put together',
+    styles: ['Casual', 'Minimal', 'Streetwear'],
+  ),
+  Occasion(
+    id: 'minimal',
+    name: 'Minimal style',
+    emoji: '⚪',
+    minF: 1,
+    maxF: 4,
+    idealF: 3,
+    blocked: {'Hoodie', 'Shorts', 'Joggers', 'Cargo pants', 'Sandals / Slides', 'Oversized T-shirt', ..._sporty, ..._ethnic},
+    neutralOnly: true,
+    solidOnly: true,
+    accessoryLevel: 0,
+    blurb: 'Neutral colours, clean pieces, no clutter',
+    styles: ['Minimal'],
+  ),
+  Occasion(
+    id: 'ethnic',
+    name: 'Ethnic wear',
+    emoji: '🪔',
+    minF: 1,
+    maxF: 5,
+    idealF: 3,
+    onlyTops: {'Kurta', 'Shirt', 'Casual shirt', 'Formal shirt', 'Polo', 'T-shirt', 'Essential T-shirt', 'Full-sleeve T-shirt'},
+    onlyBottoms: {'Veshti'},
+    onlyShoes: {'Mojari / Kolhapuri', 'Sandals / Slides', 'Loafers', 'Formal shoes'},
+    onlyLayers: {'Nehru jacket'},
+    bracelet: true,
+    accessoryLevel: 0,
+    blurb: 'Veshti with shirts, tees or kurtas, plus a bracelet',
+    styles: ['Ethnic'],
+  ),
+  Occasion(
+    id: 'semi',
+    name: 'Semi-casual',
+    emoji: '🧑‍💼',
+    minF: 2,
+    maxF: 3,
+    idealF: 3,
+    blocked: {'Blazer', 'Hoodie', 'Shorts', 'Joggers', 'Sandals / Slides', 'Oversized T-shirt', 'Formal shoes', 'Formal trousers', ..._sporty, ..._ethnic},
+    hidden: true,
+    blurb: 'Neat and relaxed',
+    styles: ['Smart casual', 'Casual'],
+  ),
+  Occasion(
+    id: 'formal',
+    name: 'Formal',
+    emoji: '👔',
+    minF: 4,
+    maxF: 5,
+    idealF: 4,
+    blocked: {...tees, 'Hoodie', 'Shorts', 'Joggers', 'Cargo pants', 'Sandals / Slides', 'Jacket', 'Denim jacket', 'Bomber jacket', ..._sporty, ..._ethnic},
+    hidden: true,
+    blurb: 'Formal shirt, trousers and shoes',
+    styles: ['Classic'],
+  ),
+  Occasion(
+    id: 'formal_loose',
+    name: 'Formal (closest)',
+    emoji: '👔',
+    minF: 3,
+    maxF: 5,
+    idealF: 4,
+    blocked: {...tees, 'Hoodie', 'Shorts', 'Joggers', 'Cargo pants', 'Sandals / Slides', 'Jacket', 'Denim jacket', 'Bomber jacket', ..._sporty, ..._ethnic},
+    hidden: true,
+    blurb: 'Closest formal options you own',
+    styles: ['Classic', 'Smart casual'],
+  ),
+  Occasion(
+    id: 'special',
+    name: 'Special',
+    emoji: '✨',
+    minF: 2,
+    maxF: 4,
+    idealF: 3,
+    blocked: {'Hoodie', 'Shorts', 'Joggers', 'Cargo pants', 'Sandals / Slides', 'Oversized T-shirt', ..._sporty, ..._ethnic},
+    hidden: true,
+    accessoryLevel: 2,
+    blurb: 'A step above everyday',
+    styles: ['Smart casual', 'Streetwear'],
+  ),
+  Occasion(
+    id: 'trip',
+    name: 'Trip',
+    emoji: '🧳',
+    minF: 1,
+    maxF: 3,
+    idealF: 2,
+    blocked: {'Blazer', 'Formal shoes', 'Formal trousers', 'Formal shirt', ..._ethnic},
+    hidden: true,
+    accessoryLevel: 1,
+    blurb: 'Comfortable and easy to repack',
     styles: ['Casual', 'Minimal', 'Streetwear'],
   ),
   Occasion(
@@ -295,6 +431,11 @@ final List<Occasion> builtInOccasions = [
     styles: ['Sporty'],
   ),
 ];
+
+/// Occasions that have their own category card in the Outfits hub.
+const categoryOccasionIds = <String>{'college', 'office', 'casual', 'minimal', 'ethnic', 'travel'};
+
+Occasion builtInById(String id) => builtInOccasions.firstWhere((o) => o.id == id, orElse: () => builtInOccasions.first);
 
 Occasion customOccasionToOccasion(String id, String name, String emoji, int minF, int maxF, int idealF) => Occasion(
       id: id,
@@ -349,7 +490,7 @@ const capsuleSlots = <CapsuleSlot>[
   CapsuleSlot(
     id: 'white_tee',
     label: 'White T-shirt',
-    categories: ['T-shirt'],
+    categories: ['T-shirt', 'Essential T-shirt'],
     colors: ['White', 'Cream'],
     priority: 1,
     styles: ['Casual', 'Minimal', 'Streetwear'],
@@ -359,7 +500,7 @@ const capsuleSlots = <CapsuleSlot>[
   CapsuleSlot(
     id: 'dark_tee',
     label: 'Black / navy / grey T-shirt',
-    categories: ['T-shirt'],
+    categories: ['T-shirt', 'Essential T-shirt'],
     colors: ['Black', 'Navy', 'Charcoal', 'Grey'],
     priority: 1,
     styles: ['Casual', 'Minimal', 'Streetwear'],
@@ -389,7 +530,7 @@ const capsuleSlots = <CapsuleSlot>[
   CapsuleSlot(
     id: 'casual_shirt',
     label: 'Neutral casual shirt',
-    categories: ['Casual shirt'],
+    categories: ['Casual shirt', 'Shirt'],
     colors: ['Navy', 'Olive', 'Beige', 'Light blue', 'Khaki', 'Green', 'Grey', 'White', 'Cream', 'Black'],
     priority: 1,
     styles: ['Casual', 'Smart casual'],
@@ -579,7 +720,7 @@ const capsuleSlots = <CapsuleSlot>[
   CapsuleSlot(
     id: 'hoodie',
     label: 'Hoodie / sweatshirt',
-    categories: ['Hoodie'],
+    categories: ['Hoodie', 'Sweatshirt'],
     colors: ['Black', 'Grey', 'Navy', 'Olive', 'Charcoal', 'Beige', 'Cream'],
     priority: 3,
     styles: ['Streetwear', 'Casual', 'Sporty'],
@@ -657,7 +798,7 @@ const capsuleSlots = <CapsuleSlot>[
   CapsuleSlot(
     id: 'pattern_shirt',
     label: 'Striped / checked casual shirt',
-    categories: ['Casual shirt'],
+    categories: ['Casual shirt', 'Shirt'],
     nonSolid: true,
     priority: 3,
     styles: ['Casual', 'Smart casual'],
@@ -667,11 +808,70 @@ const capsuleSlots = <CapsuleSlot>[
   CapsuleSlot(
     id: 'accent_tee',
     label: 'Accent-colour T-shirt',
-    categories: ['T-shirt'],
+    categories: ['T-shirt', 'Essential T-shirt', 'Full-sleeve T-shirt'],
     colors: ['Maroon', 'Olive', 'Mustard', 'Teal', 'Blue', 'Green', 'Red', 'Orange', 'Pink', 'Purple', 'Light blue'],
     priority: 3,
     styles: ['Casual', 'Streetwear', 'Smart casual'],
     tip: 'A muted accent colour, such as olive, maroon or teal, breaks up all-neutral outfits.',
     price: '₹400 – 1,200',
+  ),
+  CapsuleSlot(
+    id: 'casual_trousers',
+    label: 'Neutral casual trousers',
+    categories: ['Casual trousers', 'Chinos'],
+    colors: ['Beige', 'Khaki', 'Grey', 'Charcoal', 'Navy', 'Black', 'Olive', 'Cream'],
+    priority: 3,
+    styles: ['Minimal', 'Smart casual', 'Casual'],
+    tip: 'Relaxed, plain trousers in a neutral colour. They stand in for jeans on warm or college days.',
+    price: '₹900 – 2,500',
+  ),
+  CapsuleSlot(
+    id: 'linen_pants',
+    label: 'Linen pants',
+    categories: ['Linen pants'],
+    colors: ['Beige', 'Cream', 'White', 'Khaki', 'Grey', 'Olive', 'Navy'],
+    priority: 3,
+    styles: ['Minimal', 'Casual', 'Smart casual'],
+    tip: 'Breathable and clean for hot weather, trips and minimal looks.',
+    price: '₹900 – 2,800',
+  ),
+  CapsuleSlot(
+    id: 'oversized_tee',
+    label: 'Oversized T-shirt',
+    categories: ['Oversized T-shirt'],
+    colors: ['Black', 'White', 'Grey', 'Charcoal', 'Cream', 'Navy', 'Olive'],
+    priority: 3,
+    styles: ['Streetwear', 'Casual'],
+    tip: 'Heavy cotton in a solid colour with a dropped shoulder. Pairs with cargos, jeans and sneakers.',
+    price: '₹500 – 1,500',
+  ),
+  CapsuleSlot(
+    id: 'full_sleeve_tee',
+    label: 'Full-sleeve T-shirt',
+    categories: ['Full-sleeve T-shirt'],
+    colors: ['Black', 'White', 'Grey', 'Navy', 'Charcoal', 'Cream', 'Olive'],
+    priority: 3,
+    styles: ['Minimal', 'Casual', 'Streetwear'],
+    tip: 'A solid full-sleeve tee covers cooler days and layers neatly under a jacket.',
+    price: '₹500 – 1,500',
+  ),
+  CapsuleSlot(
+    id: 'veshti',
+    label: 'White / cream Veshti',
+    categories: ['Veshti'],
+    colors: ['White', 'Cream', 'Beige'],
+    priority: 3,
+    styles: ['Ethnic'],
+    tip: 'A plain cotton Veshti with a thin border pairs with white shirts, kurtas and solid tees.',
+    price: '₹400 – 2,000',
+  ),
+  CapsuleSlot(
+    id: 'bracelet',
+    label: 'Simple bracelet',
+    categories: ['Bracelet'],
+    priority: 3,
+    styles: ['Ethnic', 'Casual', 'Streetwear'],
+    tip: 'A thin leather, beaded or metal bracelet finishes casual and traditional looks.',
+    price: '₹200 – 1,500',
   ),
 ];

@@ -135,12 +135,12 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         initialChildSize: 0.75,
         maxChildSize: 0.95,
         builder: (ctx, controller) => ListView(controller: controller, children: [
-          for (final slot in slotOrder) ...[
+          for (final group in groupOrder) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-              child: Text(slotLabels[slot]!.toUpperCase(), style: const TextStyle(color: kAccent, fontSize: 12, fontWeight: FontWeight.w700)),
+              child: Text(group.toUpperCase(), style: const TextStyle(color: kAccent, fontSize: 12, fontWeight: FontWeight.w700)),
             ),
-            for (final c in catsForSlot(slot))
+            for (final c in catsForGroup(group))
               ListTile(
                 leading: Text(c.emoji, style: const TextStyle(fontSize: 22)),
                 title: Text(c.name),

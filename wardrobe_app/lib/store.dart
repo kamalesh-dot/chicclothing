@@ -20,6 +20,13 @@ class Store extends ChangeNotifier {
   final List<WearLog> logs = [];
   final List<CustomOccasion> customs = [];
   final Set<String> wishlist = {};
+
+  /// Saved week plans: 'college', 'office' and 'trip'.
+  final Map<String, List<PlanDay>> plans = {};
+  int tripDays = 5;
+
+  /// Item ids ticked off in the packing checklist.
+  final Set<String> packed = {};
   Set<String> styleGoals = {'Casual', 'Smart casual', 'Classic'};
 
   /// auto | hot | mild | cold
@@ -52,6 +59,15 @@ class Store extends ChangeNotifier {
       wishlist
         ..clear()
         ..addAll(((j['wishlist'] ?? <dynamic>[]) as List).map((e) => e.toString()));
+      plans.clear();
+      final pj = (j['plans'] ?? <String, dynamic>{}) as Map;
+      pj.forEach((k, v) {
+        plans[k.toString()] = ((v ?? <dynamic>[]) as List).map((e) => PlanDay.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+      });
+      tripDays = (j['tripDays'] ?? 5) as int;
+      packed
+        ..clear()
+        ..addAll(((j['packed'] ?? <dynamic>[]) as List).map((e) => e.toString()));
       final goals = ((j['styleGoals'] ?? <dynamic>[]) as List).map((e) => e.toString()).toSet();
       if (goals.isNotEmpty) styleGoals = goals;
       seasonMode = (j['seasonMode'] ?? 'auto') as String;
@@ -60,19 +76,45 @@ class Store extends ChangeNotifier {
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _writeOnce() async {
     final data = jsonEncode({
       'items': items.map((e) => e.toJson()).toList(),
       'saved': saved.map((e) => e.toJson()).toList(),
       'logs': logs.map((e) => e.toJson()).toList(),
       'customs': customs.map((e) => e.toJson()).toList(),
       'wishlist': wishlist.toList(),
+      'plans': plans.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList())),
+      'tripDays': tripDays,
+      'packed': packed.toList(),
       'styleGoals': styleGoals.toList(),
       'seasonMode': seasonMode,
     });
     final tmp = File('${_file.path}.tmp');
     await tmp.writeAsString(data, flush: true);
     await tmp.rename(_file.path);
+  }
+
+  bool _saving = false;
+  bool _dirty = false;
+
+  /// Saves one at a time. Changes made while a save is running are written in
+  /// one more pass afterwards, so quick back-to-back edits never overlap.
+  Future<void> _save() async {
+    _dirty = true;
+    if (_saving) return;
+    _saving = true;
+    try {
+      while (_dirty) {
+        _dirty = false;
+        try {
+          await _writeOnce();
+        } catch (_) {
+          // A failed write is retried by the next change.
+        }
+      }
+    } finally {
+      _saving = false;
+    }
   }
 
   void _changed() {
@@ -222,6 +264,41 @@ class Store extends ChangeNotifier {
     _changed();
   }
 
+  // ----------------------------------------------------------------- plans --
+
+  void setPlan(String key, List<PlanDay> days) {
+    plans[key] = days;
+    _changed();
+  }
+
+  void setPlanDay(String key, int index, PlanDay day) {
+    final list = plans[key];
+    if (list == null || index < 0 || index >= list.length) return;
+    list[index] = day;
+    _changed();
+  }
+
+  void clearPlan(String key) {
+    plans.remove(key);
+    if (key == 'trip') packed.clear();
+    _changed();
+  }
+
+  void setTripDays(int n) {
+    tripDays = n;
+    _changed();
+  }
+
+  void togglePacked(String itemId) {
+    if (!packed.add(itemId)) packed.remove(itemId);
+    _changed();
+  }
+
+  void clearPacked() {
+    packed.clear();
+    _changed();
+  }
+
   // -------------------------------------------------------------- settings --
 
   void setSeasonMode(String m) {
@@ -254,6 +331,8 @@ class Store extends ChangeNotifier {
     logs.clear();
     customs.clear();
     wishlist.clear();
+    plans.clear();
+    packed.clear();
     styleGoals = {'Casual', 'Smart casual', 'Classic'};
     seasonMode = 'auto';
     _changed();

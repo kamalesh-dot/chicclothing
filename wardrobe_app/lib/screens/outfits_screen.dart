@@ -3,31 +3,139 @@ import 'package:flutter/material.dart';
 import '../data/catalog.dart';
 import '../engine/outfit_engine.dart';
 import '../models.dart';
+import '../nav.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
-import 'item_detail.dart';
+import '../widgets/outfit_card.dart';
+import 'planner_screen.dart';
+import 'special_combos_screen.dart';
+import 'trip_screen.dart';
 
+export '../widgets/outfit_card.dart';
+
+// -------------------------------------------------------------------- hub --
+
+/// The Outfits tab: one card per category.
 class OutfitsScreen extends StatelessWidget {
   const OutfitsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Outfits'),
-          bottom: const TabBar(
-            indicatorColor: kAccent,
-            labelColor: kAccent,
-            unselectedLabelColor: kMuted,
-            tabs: [Tab(text: 'Suggest'), Tab(text: 'Saved'), Tab(text: 'History')],
-          ),
-        ),
-        body: const TabBarView(children: [SuggestionView(), _SavedTab(), _HistoryTab()]),
+    return Scaffold(
+      appBar: AppBar(title: const Text('Outfits')),
+      body: ListenableBuilder(
+        listenable: Store.I,
+        builder: (context, _) {
+          final empty = Store.I.items.isEmpty;
+          final cards = <_HubCard>[
+            _HubCard('🎓', 'College wear', '6-day planner, formal on Wednesday', () => go(context, const WeekPlannerScreen.college())),
+            _HubCard('💼', 'Office wear', '7-day planner, 3 formal days', () => go(context, const WeekPlannerScreen.office())),
+            _HubCard('🌆', 'Casual outing', 'Friends, shopping and weekends', () => go(context, const CategoryScreen(occasionId: 'casual', title: 'Casual outing'))),
+            _HubCard('⚪', 'Minimal style', 'Neutral, clean and simple', () => go(context, const CategoryScreen(occasionId: 'minimal', title: 'Minimal style'))),
+            _HubCard('🪔', 'Ethnic wear', 'Veshti looks with a bracelet', () => go(context, const CategoryScreen(occasionId: 'ethnic', title: 'Ethnic wear'))),
+            _HubCard('🧳', 'Trip packing', 'Day-wise outfits and a checklist', () => go(context, const TripScreen())),
+            _HubCard('❤️', 'Special combos', '${Store.I.saved.length} saved', () => go(context, const SpecialCombosScreen())),
+            _HubCard('🧩', 'Capsule wardrobe', 'Plan a small, flexible wardrobe', () => homeTab.value = 2),
+          ];
+          return ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 40), children: [
+            if (empty)
+              const AppCard(
+                child: Row(children: [
+                  Text('👕', style: TextStyle(fontSize: 26)),
+                  SizedBox(width: 12),
+                  Expanded(child: Text('Add your clothes in the Wardrobe tab first. Every category below is built from your own pieces.', style: TextStyle(color: kMuted, height: 1.35))),
+                ]),
+              ),
+            if (empty) const SizedBox(height: 10),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.18,
+              children: [for (final c in cards) _HubTile(c)],
+            ),
+            const SectionHeader('More'),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(children: [
+                ListTile(
+                  leading: const Text('🎉', style: TextStyle(fontSize: 22)),
+                  title: const Text('Other occasions'),
+                  subtitle: const Text('Party, date night, interview, gym and your own'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => go(context, const _OtherOccasionsScreen()),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Text('📅', style: TextStyle(fontSize: 22)),
+                  title: const Text('Wear history'),
+                  subtitle: Text(Store.I.logs.isEmpty ? 'Nothing logged yet' : '${plural(Store.I.logs.length, 'outfit')} logged'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => go(context, const HistoryScreen()),
+                ),
+              ]),
+            ),
+          ]);
+        },
       ),
+    );
+  }
+}
+
+class _HubCard {
+  _HubCard(this.emoji, this.title, this.subtitle, this.onTap);
+  final String emoji;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+}
+
+class _HubTile extends StatelessWidget {
+  const _HubTile(this.c);
+  final _HubCard c;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: c.onTap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(c.emoji, style: const TextStyle(fontSize: 30)),
+        const Spacer(),
+        Text(c.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        Text(c.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 12, height: 1.25)),
+      ]),
+    );
+  }
+}
+
+/// One focused category (casual outing, minimal, ethnic).
+class CategoryScreen extends StatelessWidget {
+  const CategoryScreen({super.key, required this.occasionId, required this.title});
+  final String occasionId;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: SuggestionView(occasionFilter: (o) => o.id == occasionId),
+    );
+  }
+}
+
+class _OtherOccasionsScreen extends StatelessWidget {
+  const _OtherOccasionsScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Other occasions')),
+      body: SuggestionView(occasionFilter: (o) => !o.hidden && !categoryOccasionIds.contains(o.id), allowCustom: true),
     );
   }
 }
@@ -41,7 +149,7 @@ class StyleItemScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Style: ${item.title}', maxLines: 1, overflow: TextOverflow.ellipsis)),
-      body: SuggestionView(anchor: item),
+      body: SuggestionView(anchor: item, allowCustom: true),
     );
   }
 }
@@ -49,8 +157,13 @@ class StyleItemScreen extends StatelessWidget {
 // ------------------------------------------------------------- suggestions --
 
 class SuggestionView extends StatefulWidget {
-  const SuggestionView({super.key, this.anchor});
+  const SuggestionView({super.key, this.anchor, this.occasionFilter, this.allowCustom = false, this.limit = 6});
   final Item? anchor;
+
+  /// Which occasions to offer. Default: every visible occasion.
+  final bool Function(Occasion)? occasionFilter;
+  final bool allowCustom;
+  final int limit;
 
   @override
   State<SuggestionView> createState() => _SuggestionViewState();
@@ -64,13 +177,20 @@ class _SuggestionViewState extends State<SuggestionView> {
   Set<String> _seen = {};
   String _sig = '';
 
+  List<Occasion> get _occs {
+    final f = widget.occasionFilter ?? (Occasion o) => !o.hidden;
+    final list = Store.I.allOccasions.where(f).toList();
+    return list.isEmpty ? [Store.I.allOccasions.first] : list;
+  }
+
   @override
   void initState() {
     super.initState();
-    _occId = 'college';
+    final occs = _occs;
+    _occId = occs.first.id;
     final a = widget.anchor;
     if (a != null) {
-      for (final o in Store.I.allOccasions) {
+      for (final o in occs) {
         if (occasionAllows(o, a)) {
           _occId = o.id;
           break;
@@ -89,6 +209,7 @@ class _SuggestionViewState extends State<SuggestionView> {
       style: _style,
       season: _season,
       anchor: widget.anchor,
+      limit: widget.limit,
       jitter: shuffle ? 8 : 0,
       avoid: shuffle ? _seen : const <String>{},
       seed: shuffle ? DateTime.now().millisecondsSinceEpoch : null,
@@ -101,6 +222,7 @@ class _SuggestionViewState extends State<SuggestionView> {
         style: _style,
         season: _season,
         anchor: widget.anchor,
+        limit: widget.limit,
         jitter: 8,
         seed: DateTime.now().millisecondsSinceEpoch,
       );
@@ -171,6 +293,9 @@ class _SuggestionViewState extends State<SuggestionView> {
     if (a != null && !occasionAllows(o, a)) {
       return 'This piece does not suit ${o.name.toLowerCase()}. Try another occasion.';
     }
+    if (o.id == 'ethnic' && !Store.I.items.any((i) => i.category == 'Veshti')) {
+      return 'Add a Veshti (under Traditional wear) to your wardrobe to see ethnic looks with shirts, tees or kurtas, plus a bracelet.';
+    }
     final c = eligibleCounts(Store.I.items, o);
     final missing = <String>[];
     if ((c['top'] ?? 0) == 0) missing.add('tops');
@@ -197,38 +322,40 @@ class _SuggestionViewState extends State<SuggestionView> {
             if (mounted) _generate();
           });
         }
-        final occs = Store.I.allOccasions;
+        final occs = _occs;
+        if (!occs.any((x) => x.id == _occId)) _occId = occs.first.id;
         final o = _occasion;
         return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 40), children: [
-          SizedBox(
-            height: 44,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final x in occs)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: GestureDetector(
-                    onLongPress: x.custom
-                        ? () async {
-                            if (await confirm(context, 'Delete the "${x.name}" occasion?')) {
-                              Store.I.deleteCustomOccasion(x.id);
-                              if (_occId == x.id) _occId = 'college';
-                              _generate();
+          if (occs.length > 1 || widget.allowCustom)
+            SizedBox(
+              height: 44,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                for (final x in occs)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: GestureDetector(
+                      onLongPress: x.custom
+                          ? () async {
+                              if (await confirm(context, 'Delete the "${x.name}" occasion?')) {
+                                Store.I.deleteCustomOccasion(x.id);
+                                if (_occId == x.id) _occId = _occs.first.id;
+                                _generate();
+                              }
                             }
-                          }
-                        : null,
-                    child: ChoiceChip(
-                      label: Text('${x.emoji} ${x.name}'),
-                      selected: _occId == x.id,
-                      onSelected: (_) {
-                        _occId = x.id;
-                        _generate();
-                      },
+                          : null,
+                      child: ChoiceChip(
+                        label: Text('${x.emoji} ${x.name}'),
+                        selected: _occId == x.id,
+                        onSelected: (_) {
+                          _occId = x.id;
+                          _generate();
+                        },
+                      ),
                     ),
                   ),
-                ),
-              ActionChip(avatar: const Icon(Icons.add, size: 16), label: const Text('Custom'), onPressed: _addCustom),
-            ]),
-          ),
+                if (widget.allowCustom) ActionChip(avatar: const Icon(Icons.add, size: 16), label: const Text('Custom'), onPressed: _addCustom),
+              ]),
+            ),
           const SizedBox(height: 6),
           Text(o.blurb, style: const TextStyle(color: kMuted, fontSize: 13)),
           const SizedBox(height: 8),
@@ -307,304 +434,53 @@ class _FilterButton extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------- outfit card --
-
-class OutfitCard extends StatefulWidget {
-  const OutfitCard({super.key, required this.suggestion, required this.occasion, required this.season, this.style});
-  final OutfitSuggestion suggestion;
-  final Occasion occasion;
-  final String? season;
-  final String? style;
-
-  @override
-  State<OutfitCard> createState() => _OutfitCardState();
-}
-
-class _OutfitCardState extends State<OutfitCard> {
-  late OutfitSuggestion _s = widget.suggestion;
-
-  Future<void> _swap(Item current) async {
-    final all = Store.I.items;
-    final slot = current.slot;
-    if (slot == 'accessory') {
-      go(context, ItemDetailScreen(itemId: current.id));
-      return;
-    }
-    final options = <_SwapOption>[];
-    for (final c in eligible(all, widget.occasion, slot)) {
-      if (c.id == current.id) continue;
-      final next = _rebuild(slot, c);
-      options.add(_SwapOption(c, next));
-    }
-    if (slot == 'layer') options.add(_SwapOption(null, _rebuild('layer', null)));
-    options.sort((a, b) => b.result.score.compareTo(a.result.score));
-    if (options.isEmpty) {
-      toast(context, 'No other ${slotLabels[slot]!.toLowerCase()} fit this occasion.');
-      return;
-    }
-    final picked = await showModalBottomSheet<_SwapOption>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.6,
-        maxChildSize: 0.9,
-        builder: (ctx, controller) => ListView(controller: controller, padding: const EdgeInsets.only(bottom: 20), children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text('Swap ${current.title}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          ),
-          for (final o in options)
-            ListTile(
-              leading: o.item == null
-                  ? const SizedBox(width: 48, height: 48, child: Icon(Icons.layers_clear_outlined))
-                  : ItemThumb(o.item!, size: 48, radius: 8),
-              title: Text(o.item == null ? 'No layer' : o.item!.title),
-              subtitle: Text(o.item == null ? 'Wear without a ${current.category.toLowerCase()}' : '${o.item!.category} · ${o.item!.colorName}'),
-              trailing: Text('${o.result.score.round()}', style: TextStyle(color: scoreColor(o.result.score), fontWeight: FontWeight.w800, fontSize: 16)),
-              onTap: () => Navigator.pop(ctx, o),
-            ),
-        ]),
-      ),
-    );
-    if (picked != null) setState(() => _s = picked.result);
-  }
-
-  OutfitSuggestion _rebuild(String slot, Item? replacement) {
-    return buildSuggestion(
-      all: Store.I.items,
-      occasion: widget.occasion,
-      top: slot == 'top' ? replacement! : _s.top,
-      bottom: slot == 'bottom' ? replacement! : _s.bottom,
-      shoes: slot == 'shoes' ? replacement! : _s.shoes,
-      layer: slot == 'layer' ? replacement : _s.layer,
-      season: widget.season,
-      style: widget.style,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Store.I,
-      builder: (context, _) {
-        final saved = Store.I.isSaved(_s.itemIds);
-        return AppCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              ScoreRing(value: _s.score / 100, label: '${_s.score.round()}', size: 46, color: scoreColor(_s.score)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${widget.occasion.emoji} ${widget.occasion.name}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Pill('${styleEmoji[_s.style] ?? ''} ${_s.style}'),
-                ]),
-              ),
-              IconButton(
-                tooltip: saved ? 'Remove from saved' : 'Save outfit',
-                icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border, color: saved ? kAccent : null),
-                onPressed: () {
-                  if (saved) {
-                    Store.I.unsaveOutfit(_s.itemIds);
-                  } else {
-                    Store.I.saveOutfit(widget.occasion.id, _s.itemIds);
-                    toast(context, 'Saved to your outfits');
-                  }
-                },
-              ),
-            ]),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 112,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final it in _s.items)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: GestureDetector(
-                      onTap: () => _swap(it),
-                      onLongPress: () => go(context, ItemDetailScreen(itemId: it.id)),
-                      child: SizedBox(
-                        width: 78,
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Stack(children: [
-                            ItemThumb(it, size: 78),
-                            if (it.slot != 'accessory')
-                              const Positioned(
-                                right: 4,
-                                bottom: 4,
-                                child: CircleAvatar(radius: 9, backgroundColor: Color(0xAA000000), child: Icon(Icons.swap_horiz, size: 12, color: Colors.white)),
-                              ),
-                          ]),
-                          const SizedBox(height: 4),
-                          Text(it.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, height: 1.2)),
-                        ]),
-                      ),
-                    ),
-                  ),
-              ]),
-            ),
-            const SizedBox(height: 10),
-            for (final r in _s.reasons)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 3),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Padding(padding: EdgeInsets.only(top: 2, right: 6), child: Icon(Icons.check, size: 14, color: kAccent)),
-                  Expanded(child: Text(r, style: const TextStyle(color: kMuted, fontSize: 13, height: 1.3))),
-                ]),
-              ),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  icon: const Icon(Icons.check_circle_outline, size: 18),
-                  label: const Text('Wear today'),
-                  onPressed: () {
-                    Store.I.markWorn(_s.itemIds, widget.occasion.id);
-                    toast(context, 'Logged for today. Enjoy the look!');
-                  },
-                ),
-              ),
-            ]),
-            const Padding(padding: EdgeInsets.only(top: 6), child: Text('Tap a piece to swap it. Long-press to open it.', style: TextStyle(color: kMuted, fontSize: 11))),
-          ]),
-        );
-      },
-    );
-  }
-}
-
-class _SwapOption {
-  _SwapOption(this.item, this.result);
-  final Item? item;
-  final OutfitSuggestion result;
-}
-
-// ------------------------------------------------------------------- saved --
-
-class _OutfitThumbs extends StatelessWidget {
-  const _OutfitThumbs(this.itemIds);
-  final List<String> itemIds;
-
-  @override
-  Widget build(BuildContext context) {
-    final items = itemIds.map(Store.I.itemById).whereType<Item>().toList();
-    return SizedBox(
-      height: 64,
-      child: ListView(scrollDirection: Axis.horizontal, children: [
-        for (final it in items)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(onTap: () => go(context, ItemDetailScreen(itemId: it.id)), child: ItemThumb(it, size: 64, radius: 10)),
-          ),
-      ]),
-    );
-  }
-}
-
-class _SavedTab extends StatelessWidget {
-  const _SavedTab();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Store.I,
-      builder: (context, _) {
-        final list = Store.I.saved;
-        if (list.isEmpty) return const EmptyState('Tap the bookmark on an outfit idea to keep it here.', icon: '🔖');
-        return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 40), children: [
-          for (final o in list)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: AppCard(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Text(Store.I.occasionById(o.occasionId).emoji, style: const TextStyle(fontSize: 18)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () async {
-                          final n = await promptText(context, 'Rename outfit', initial: o.name);
-                          if (n != null && n.isNotEmpty) Store.I.renameSaved(o, n);
-                        },
-                        child: Text(o.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                    Text(o.wornCount == 0 ? 'Not worn yet' : 'Worn ${o.wornCount}×', style: const TextStyle(color: kMuted, fontSize: 12)),
-                  ]),
-                  const SizedBox(height: 10),
-                  _OutfitThumbs(o.itemIds),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    TextButton.icon(
-                      icon: const Icon(Icons.check_circle_outline, size: 18),
-                      label: const Text('Wear today'),
-                      onPressed: () {
-                        Store.I.markWorn(o.itemIds, o.occasionId);
-                        toast(context, 'Logged for today');
-                      },
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      onPressed: () async {
-                        if (await confirm(context, 'Remove this saved outfit?')) Store.I.deleteSaved(o);
-                      },
-                    ),
-                  ]),
-                ]),
-              ),
-            ),
-        ]);
-      },
-    );
-  }
-}
-
 // ----------------------------------------------------------------- history --
 
-class _HistoryTab extends StatelessWidget {
-  const _HistoryTab();
+class HistoryScreen extends StatelessWidget {
+  const HistoryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Store.I,
-      builder: (context, _) {
-        final logs = Store.I.logs;
-        if (logs.isEmpty) return const EmptyState('Tap "Wear today" on an outfit to start your wear history.', icon: '📅');
-        final byDay = <int, List<WearLog>>{};
-        for (final l in logs) {
-          byDay.putIfAbsent(l.day, () => []).add(l);
-        }
-        final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
-        return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 40), children: [
-          for (final d in days) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
-              child: Text(fmtDayKey(d), style: const TextStyle(color: kMuted, fontWeight: FontWeight.w600, fontSize: 12)),
-            ),
-            for (final l in byDay[d]!)
+    return Scaffold(
+      appBar: AppBar(title: const Text('Wear history')),
+      body: ListenableBuilder(
+        listenable: Store.I,
+        builder: (context, _) {
+          final logs = Store.I.logs;
+          if (logs.isEmpty) return const EmptyState('Tap "Wear today" on an outfit to start your wear history.', icon: '📅');
+          final byDay = <int, List<WearLog>>{};
+          for (final l in logs) {
+            byDay.putIfAbsent(l.day, () => []).add(l);
+          }
+          final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
+          return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 40), children: [
+            for (final d in days) ...[
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppCard(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Text('${Store.I.occasionById(l.occasionId).emoji} ${Store.I.occasionById(l.occasionId).name}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      const Spacer(),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () => Store.I.removeLog(l),
-                      ),
-                    ]),
-                    _OutfitThumbs(l.itemIds),
-                  ]),
-                ),
+                padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+                child: Text(fmtDayKey(d), style: const TextStyle(color: kMuted, fontWeight: FontWeight.w600, fontSize: 12)),
               ),
-          ],
-        ]);
-      },
+              for (final l in byDay[d]!)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppCard(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Text('${Store.I.occasionById(l.occasionId).emoji} ${Store.I.occasionById(l.occasionId).name}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        const Spacer(),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => Store.I.removeLog(l),
+                        ),
+                      ]),
+                      OutfitThumbs(l.itemIds),
+                    ]),
+                  ),
+                ),
+            ],
+          ]);
+        },
+      ),
     );
   }
 }

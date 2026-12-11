@@ -68,7 +68,11 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
 
   List<Item> _filtered(List<Item> all) {
     var list = all.where((i) {
-      if (_slot != 'all' && i.slot != _slot) return false;
+      if (_slot == 'traditional') {
+        if (i.cat.groupLabel != 'Traditional wear') return false;
+      } else if (_slot != 'all' && i.slot != _slot) {
+        return false;
+      }
       if (_query.isNotEmpty) {
         final q = _query.toLowerCase();
         final hay = '${i.name} ${i.category} ${i.colorName} ${i.brand} ${i.pattern}'.toLowerCase();
@@ -136,11 +140,15 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
             SizedBox(
               height: 44,
               child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-                for (final s in ['all', ...slotOrder])
+                for (final s in ['all', ...slotOrder, 'traditional'])
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: Text(s == 'all' ? 'All' : '${slotLabels[s]} (${all.where((i) => i.slot == s).length})'),
+                      label: Text(s == 'all'
+                          ? 'All'
+                          : s == 'traditional'
+                              ? 'Traditional (${all.where((i) => i.cat.groupLabel == 'Traditional wear').length})'
+                              : '${slotLabels[s]} (${all.where((i) => i.slot == s).length})'),
                       selected: _slot == s,
                       onSelected: (_) => setState(() => _slot = s),
                     ),

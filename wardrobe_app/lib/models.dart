@@ -183,3 +183,27 @@ class CustomOccasion {
 
   Occasion toOccasion() => customOccasionToOccasion(id, name, emoji, minF, maxF, idealF);
 }
+
+
+/// One day of a college / office week or a trip.
+class PlanDay {
+  PlanDay({required this.day, required this.kind, required this.ids, required this.occasionId, this.note = ''});
+
+  final String day;
+
+  /// casual | semi | minimal | formal | special | ethnic
+  String kind;
+  List<String> ids;
+  String occasionId;
+  String note;
+
+  Map<String, dynamic> toJson() => {'day': day, 'kind': kind, 'ids': ids, 'occ': occasionId, 'note': note};
+
+  factory PlanDay.fromJson(Map<String, dynamic> j) => PlanDay(
+        day: (j['day'] ?? '') as String,
+        kind: (j['kind'] ?? 'casual') as String,
+        ids: ((j['ids'] ?? <dynamic>[]) as List).map((e) => e.toString()).toList(),
+        occasionId: (j['occ'] ?? 'casual') as String,
+        note: (j['note'] ?? '') as String,
+      );
+}
